@@ -1,10 +1,14 @@
+import contextlib
+import io
 import random
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from log_engine.__main__ import main
 from log_engine.detector import RuleParams, detect
 from log_engine.parser import AccessLogEntry, QuarantineRecord, parse_lines
 from log_engine.store import LogStore
@@ -67,6 +71,48 @@ class RuleTest(unittest.TestCase):
         params = RuleParams(60, 5)
         self.assertEqual([e.rule for e in detect(entries(lines), rate_spike=params)], ["RATE_SPIKE"])
         self.assertEqual(detect(entries(lines[:5]), rate_spike=params), [])
+
+
+class PathNormalizationTest(unittest.TestCase):
+    def test_query_variants_count_as_one_path(self):
+        same = [line(ATTACKER, f"12:00:0{i % 10}", f"/urun?page={i}", 404) for i in range(1, 11)]
+        self.assertEqual(detect(entries(same)), [])
+        distinct = [line(ATTACKER, f"12:00:0{i % 10}", f"/urun{i}", 404) for i in range(1, 11)]
+        self.assertEqual([e.rule for e in detect(entries(distinct))], ["PATH_ENUMERATION"])
+
+
+class CliSourceIdTest(unittest.TestCase):
+    def run_cli(self, path, db):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            main([str(path), "--db", str(db)])
+        return out.getvalue()
+
+    def count(self, db):
+        import sqlite3
+        con = sqlite3.connect(db)
+        try:
+            return con.execute("SELECT COUNT(*) FROM access_logs").fetchone()[0]
+        finally:
+            con.close()
+
+    def test_same_content_under_different_names_is_not_reinserted(self):
+        content = "\n".join(line("192.0.2.1", f"12:00:0{i}", "/", 200) for i in range(3)) + "\n"
+        with tempfile.TemporaryDirectory() as d:
+            a, b, db = Path(d, "a.log"), Path(d, "b.log"), Path(d, "x.db")
+            a.write_text(content)
+            b.write_text(content)
+            self.assertIn("valid: 3, inserted: 3, duplicates: 0", self.run_cli(a, db))
+            self.assertIn("valid: 3, inserted: 0, duplicates: 3", self.run_cli(b, db))
+            self.assertEqual(self.count(db), 3)
+
+    def test_same_path_with_new_content_is_inserted(self):
+        with tempfile.TemporaryDirectory() as d:
+            log, db = Path(d, "a.log"), Path(d, "x.db")
+            for name in ("/one", "/two"):
+                log.write_text("\n".join(line("192.0.2.1", f"12:00:0{i}", name, 200) for i in range(3)) + "\n")
+                self.assertIn("valid: 3, inserted: 3, duplicates: 0", self.run_cli(log, db))
+            self.assertEqual(self.count(db), 6)
 
 
 class StoreAndQuarantineTest(unittest.TestCase):

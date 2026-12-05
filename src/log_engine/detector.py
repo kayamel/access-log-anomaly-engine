@@ -37,8 +37,9 @@ def _scan(rule, ip, events, params, distinct):
             paths[p] -= 1
             if not paths[p]:
                 del paths[p]
-        win.append((t, e.path))
-        paths[e.path] += 1
+        p = e.path.split("?", 1)[0] if distinct else e.path
+        win.append((t, p))
+        paths[p] += 1
         n = len(paths) if distinct else len(win)
         if n >= params.threshold:
             out.append(AnomalyEvent(
