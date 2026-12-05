@@ -87,3 +87,5 @@ Tests cover:
 - Detection groups all stored entries by IP in memory.
 - `RATE_SPIKE` uses a fixed threshold; there is no per-IP dynamic baseline.
 - The in-memory IP grouping could be replaced by SQL range queries over the `(ip, timestamp_utc)` index for large datasets.
+- The SHA-256 content hash is meant for completed, static log files; if lines are appended to the same file later (append-only growth), the hash changes and the file is processed as a new source.
+- `PATH_ENUMERATION` counts only the URL path before the query string (`?`); scans of the same path with different query parameters fall under the `RATE_SPIKE` rule.

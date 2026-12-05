@@ -87,3 +87,5 @@ Testlerin kapsadığı temel senaryolar:
 - Tespit aşamasında kayıtlar IP bazında bellekte gruplanır.
 - `RATE_SPIKE` eşiği sabittir; IP bazlı dinamik baseline yoktur.
 - Bellek içi IP gruplaması, büyük veri setlerinde `(ip, timestamp_utc)` indeksi üzerinde SQL aralık sorgularına taşınabilir.
+- Dosya içeriğinin SHA-256 özeti tamamlanmış statik log dosyaları içindir; aynı dosyaya sonradan satır eklenirse (append-only büyüme) özet değişir ve dosya yeni bir kaynak olarak işlenir.
+- `PATH_ENUMERATION` yalnızca sorgu parametresi (`?`) öncesi URL yolunu sayar; aynı yola farklı sorgu parametreleriyle yapılan taramalar `RATE_SPIKE` kuralına düşer.
