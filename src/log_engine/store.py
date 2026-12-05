@@ -67,9 +67,9 @@ class LogStore:
                     bad,
                 )
 
-    def entries(self) -> Iterator[AccessLogEntry]:
+    def iter_entries(self) -> Iterator[AccessLogEntry]:
         cur = self.db.execute(
-            f"SELECT {_ENTRY_COLS} FROM access_logs ORDER BY ip, timestamp_utc"
+            f"SELECT {_ENTRY_COLS} FROM access_logs ORDER BY timestamp_utc, source_id, line_number"
         )
         for row in cur:
             yield AccessLogEntry(*row)

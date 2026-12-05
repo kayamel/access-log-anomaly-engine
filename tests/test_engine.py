@@ -90,7 +90,20 @@ class StoreAndQuarantineTest(unittest.TestCase):
         self.assertEqual(self.counts(store), (2, 1))
         store.ingest("b.log", parse_lines(self.LINES))
         self.assertEqual(self.counts(store), (4, 2))
-        self.assertEqual(len(list(store.entries())), 4)
+        self.assertEqual(len(list(store.iter_entries())), 4)
+
+    def test_blank_lines_are_skipped_but_line_numbers_kept(self):
+        records = list(parse_lines(["", line("192.0.2.1", "12:00:00", "/", 200), "  \n", "\n"]))
+        self.assertEqual([r.line_number for r in records], [2])
+
+    def test_store_to_detect_end_to_end(self):
+        store = LogStore()
+        lines = enumeration_lines()
+        random.Random(2).shuffle(lines)
+        store.ingest("a.log", parse_lines(lines))
+        stored = list(store.iter_entries())
+        self.assertEqual([e.timestamp_utc for e in stored], sorted(e.timestamp_utc for e in stored))
+        self.assertEqual([(e.rule, e.count) for e in detect(stored)], [("PATH_ENUMERATION", 10)])
 
     def test_bad_lines_are_quarantined_with_reason(self):
         lines = [

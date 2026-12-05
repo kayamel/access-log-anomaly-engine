@@ -58,4 +58,5 @@ def parse_line(line_number: int, raw: str) -> Union[AccessLogEntry, QuarantineRe
 
 def parse_lines(lines: Iterable[str]) -> Iterator[Union[AccessLogEntry, QuarantineRecord]]:
     for n, raw in enumerate(lines, 1):
-        yield parse_line(n, raw.rstrip("\r\n"))
+        if raw.strip():
+            yield parse_line(n, raw.rstrip("\r\n"))
