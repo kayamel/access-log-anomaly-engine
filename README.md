@@ -1,4 +1,4 @@
-English | [Türkçe](README.tr.md)
+﻿English | [TÃ¼rkÃ§e](README.tr.md)
 
 # Access Log Anomaly Engine
 
